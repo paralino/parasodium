@@ -155,6 +155,76 @@ class ParasodiumAndroid @JvmOverloads constructor(
         ).isSuccess()
     }
 
+    override fun cryptoKemMlKem768Keypair(): KeyPair {
+        val publicKey = ByteArray(Kem.MLKEM768_PUBLICKEYBYTES)
+        val secretKey = ByteArray(Kem.MLKEM768_SECRETKEYBYTES)
+        check(
+            sodium.crypto_kem_mlkem768_keypair(publicKey = publicKey, secretKey = secretKey)
+                .isSuccess()
+        ) {
+            "Could not generate an ML-KEM-768 keypair."
+        }
+        return KeyPair(publicKey = Key.fromBytes(publicKey), secretKey = Key.fromBytes(secretKey))
+    }
+
+    override fun cryptoKemMlKem768SeedKeypair(seed: ByteArray): KeyPair {
+        require(seed.size == Kem.MLKEM768_SEEDBYTES) { "seed has wrong size: ${seed.size}" }
+        val publicKey = ByteArray(Kem.MLKEM768_PUBLICKEYBYTES)
+        val secretKey = ByteArray(Kem.MLKEM768_SECRETKEYBYTES)
+        check(
+            sodium.crypto_kem_mlkem768_seed_keypair(
+                publicKey = publicKey,
+                secretKey = secretKey,
+                seed = seed
+            ).isSuccess()
+        ) {
+            "Could not generate an ML-KEM-768 keypair from seed."
+        }
+        return KeyPair(publicKey = Key.fromBytes(publicKey), secretKey = Key.fromBytes(secretKey))
+    }
+
+    override fun cryptoKemMlKem768Enc(
+        cipherText: ByteArray,
+        sharedSecret: ByteArray,
+        publicKey: ByteArray
+    ): Boolean {
+        require(cipherText.size == Kem.MLKEM768_CIPHERTEXTBYTES) {
+            "cipherText has wrong size: ${cipherText.size}"
+        }
+        require(sharedSecret.size == Kem.MLKEM768_SHAREDSECRETBYTES) {
+            "sharedSecret has wrong size: ${sharedSecret.size}"
+        }
+        require(publicKey.size == Kem.MLKEM768_PUBLICKEYBYTES) {
+            "publicKey has wrong size: ${publicKey.size}"
+        }
+        return sodium.crypto_kem_mlkem768_enc(
+            cipherText = cipherText,
+            sharedSecret = sharedSecret,
+            publicKey = publicKey
+        ).isSuccess()
+    }
+
+    override fun cryptoKemMlKem768Dec(
+        sharedSecret: ByteArray,
+        cipherText: ByteArray,
+        secretKey: ByteArray
+    ): Boolean {
+        require(sharedSecret.size == Kem.MLKEM768_SHAREDSECRETBYTES) {
+            "sharedSecret has wrong size: ${sharedSecret.size}"
+        }
+        require(cipherText.size == Kem.MLKEM768_CIPHERTEXTBYTES) {
+            "cipherText has wrong size: ${cipherText.size}"
+        }
+        require(secretKey.size == Kem.MLKEM768_SECRETKEYBYTES) {
+            "secretKey has wrong size: ${secretKey.size}"
+        }
+        return sodium.crypto_kem_mlkem768_dec(
+            sharedSecret = sharedSecret,
+            cipherText = cipherText,
+            secretKey = secretKey
+        ).isSuccess()
+    }
+
     override fun cryptoSign(
         signedMessage: ByteArray,
         message: ByteArray,

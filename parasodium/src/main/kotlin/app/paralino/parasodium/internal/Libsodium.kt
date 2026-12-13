@@ -91,6 +91,26 @@ internal interface Libsodium : Library {
         publicKey: ByteArray
     ): Int
 
+    fun crypto_kem_mlkem768_keypair(publicKey: ByteArray, secretKey: ByteArray): Int
+
+    fun crypto_kem_mlkem768_seed_keypair(
+        publicKey: ByteArray,
+        secretKey: ByteArray,
+        seed: ByteArray
+    ): Int
+
+    fun crypto_kem_mlkem768_enc(
+        cipherText: ByteArray,
+        sharedSecret: ByteArray,
+        publicKey: ByteArray
+    ): Int
+
+    fun crypto_kem_mlkem768_dec(
+        sharedSecret: ByteArray,
+        cipherText: ByteArray,
+        secretKey: ByteArray
+    ): Int
+
     fun crypto_aead_xchacha20poly1305_ietf_keygen(key: ByteArray)
 
     fun crypto_aead_xchacha20poly1305_ietf_encrypt(
