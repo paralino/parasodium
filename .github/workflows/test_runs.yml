@@ -10,8 +10,35 @@ on:
   workflow_dispatch:
 
 jobs:
+  dependencies:
+    name: Resolve dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Cache Gradle dependencies
+        id: gradle-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/*.versions.toml', '**/*.gradle.kts') }}
+
+      - name: Download dependencies
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew --no-daemon :parasodium:assembleDebug :parasodium:assembleDebugAndroidTest
+
   test:
     name: Instrumentation checks
+    needs: dependencies
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -32,6 +59,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/*.versions.toml', '**/*.gradle.kts') }}
 
       - name: Run Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
