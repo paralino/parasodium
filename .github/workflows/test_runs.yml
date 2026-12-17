@@ -34,7 +34,7 @@ jobs:
 
       - name: Download dependencies
         if: steps.gradle-cache.outputs.cache-hit != 'true'
-        run: ./gradlew --no-daemon :parasodium:assembleDebug :parasodium:assembleDebugAndroidTest
+        run: ./gradlew --no-daemon :parasodium:resolveAllDependencies
 
   test:
     name: Instrumentation checks
