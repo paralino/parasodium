@@ -41,6 +41,7 @@ jobs:
     needs: dependencies
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         arch: [x86, x86_64]
         api-level: [29, 30, 31, 32, 33, 34, 35, 36]
