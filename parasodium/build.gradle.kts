@@ -67,6 +67,27 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// Used by CI to download every dependency up front to prefill cache for all the runners
+tasks.register("resolveAllDependencies") {
+    notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+    doLast {
+        // Lenient: Only download errors should fail the task.
+        val downloadFailures = configurations
+            .filter { it.isCanBeResolved }
+            .flatMap { configuration ->
+                configuration.incoming.artifactView { isLenient = true }.artifacts.failures
+                    .filter { failure ->
+                        generateSequence(failure) { it.cause }
+                            .any { it.message.orEmpty().contains("Could not GET") }
+                    }
+                    .map { "${configuration.name}: ${it.message}" }
+            }
+        check(downloadFailures.isEmpty()) {
+            downloadFailures.joinToString("\n", prefix = "Dependency downloads failed:\n")
+        }
+    }
+}
+
 dependencies {
     implementation(parasodiumlibs.kotlin.stdlib)
     implementation(parasodiumlibs.java.jna) {

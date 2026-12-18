@@ -313,6 +313,120 @@ class ParasodiumAndroidInstrumentedTest {
         )
     }
 
+    // --- KEM (ML-KEM-768) ---
+
+    private fun mlKemEnc(publicKey: ByteArray): Pair<ByteArray, ByteArray> {
+        val cipherText = ByteArray(Kem.MLKEM768_CIPHERTEXTBYTES)
+        val sharedSecret = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)
+        assertTrue(
+            p.cryptoKemMlKem768Enc(
+                cipherText = cipherText,
+                sharedSecret = sharedSecret,
+                publicKey = publicKey
+            )
+        )
+        return cipherText to sharedSecret
+    }
+
+    @Test
+    fun mlkem768_keypair_sizes() {
+        val kp = p.cryptoKemMlKem768Keypair()
+        assertEquals(Kem.MLKEM768_PUBLICKEYBYTES, kp.publicKey.getAsBytes().size)
+        assertEquals(Kem.MLKEM768_SECRETKEYBYTES, kp.secretKey.getAsBytes().size)
+    }
+
+    @Test
+    fun mlkem768_roundTrip() {
+        val kp = p.cryptoKemMlKem768Keypair()
+        val (cipherText, sent) = mlKemEnc(kp.publicKey.getAsBytes())
+        val received = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)
+        assertTrue(
+            p.cryptoKemMlKem768Dec(
+                sharedSecret = received,
+                cipherText = cipherText,
+                secretKey = kp.secretKey.getAsBytes()
+            )
+        )
+        assertArrayEquals(sent, received)
+        assertFalse(sent.contentEquals(ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)))
+    }
+
+    @Test
+    fun mlkem768_enc_isRandomized() {
+        val kp = p.cryptoKemMlKem768Keypair()
+        val (ct1, ss1) = mlKemEnc(kp.publicKey.getAsBytes())
+        val (ct2, ss2) = mlKemEnc(kp.publicKey.getAsBytes())
+        assertFalse(ct1.contentEquals(ct2))
+        assertFalse(ss1.contentEquals(ss2))
+    }
+
+    @Test
+    fun mlkem768_seedKeypair_deterministic() {
+        val seed = p.randomBytesBuf(Kem.MLKEM768_SEEDBYTES)
+        val a = p.cryptoKemMlKem768SeedKeypair(seed)
+        val b = p.cryptoKemMlKem768SeedKeypair(seed)
+        val other = p.cryptoKemMlKem768SeedKeypair(p.randomBytesBuf(Kem.MLKEM768_SEEDBYTES))
+        assertArrayEquals(a.publicKey.getAsBytes(), b.publicKey.getAsBytes())
+        assertArrayEquals(a.secretKey.getAsBytes(), b.secretKey.getAsBytes())
+        assertFalse(a.publicKey.getAsBytes().contentEquals(other.publicKey.getAsBytes()))
+    }
+
+    @Test
+    fun mlkem768_seedKeypair_roundTrip() {
+        val seed = p.randomBytesBuf(Kem.MLKEM768_SEEDBYTES)
+        val (cipherText, sent) = mlKemEnc(p.cryptoKemMlKem768SeedKeypair(seed).publicKey.getAsBytes())
+        val received = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)
+        assertTrue(
+            p.cryptoKemMlKem768Dec(
+                sharedSecret = received,
+                cipherText = cipherText,
+                secretKey = p.cryptoKemMlKem768SeedKeypair(seed).secretKey.getAsBytes()
+            )
+        )
+        assertArrayEquals(sent, received)
+    }
+
+    // ML-KEM uses implicit rejection: a bad decapsulation may still report success,
+    // but it must never produce the sender's shared secret.
+    @Test
+    fun mlkem768_dec_wrongSecretKey_doesNotRecoverSecret() {
+        val kp = p.cryptoKemMlKem768Keypair()
+        val other = p.cryptoKemMlKem768Keypair()
+        val (cipherText, sent) = mlKemEnc(kp.publicKey.getAsBytes())
+        val received = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)
+        val ok = p.cryptoKemMlKem768Dec(
+            sharedSecret = received,
+            cipherText = cipherText,
+            secretKey = other.secretKey.getAsBytes()
+        )
+        assertTrue(!ok || !sent.contentEquals(received))
+    }
+
+    @Test
+    fun mlkem768_dec_tamperedCipherText_doesNotRecoverSecret() {
+        val kp = p.cryptoKemMlKem768Keypair()
+        val (cipherText, sent) = mlKemEnc(kp.publicKey.getAsBytes())
+        cipherText[0] = (cipherText[0].toInt() xor 1).toByte()
+        val received = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES)
+        val ok = p.cryptoKemMlKem768Dec(
+            sharedSecret = received,
+            cipherText = cipherText,
+            secretKey = kp.secretKey.getAsBytes()
+        )
+        assertTrue(!ok || !sent.contentEquals(received))
+    }
+
+    @Test
+    fun mlkem768_enc_wrongPublicKeySize_throws() {
+        assertThrows(IllegalArgumentException::class.java) {
+            p.cryptoKemMlKem768Enc(
+                cipherText = ByteArray(Kem.MLKEM768_CIPHERTEXTBYTES),
+                sharedSecret = ByteArray(Kem.MLKEM768_SHAREDSECRETBYTES),
+                publicKey = ByteArray(Box.PUBLICKEYBYTES)
+            )
+        }
+    }
+
     // --- Sign ---
 
     @Test

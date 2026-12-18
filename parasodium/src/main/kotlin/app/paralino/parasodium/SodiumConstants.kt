@@ -41,6 +41,15 @@ object Sign {
     const val SECRETKEYBYTES: Int = 64
 }
 
+/** ML-KEM-768 (crypto_kem_mlkem768_*). */
+object Kem {
+    const val MLKEM768_PUBLICKEYBYTES: Int = 1184
+    const val MLKEM768_SECRETKEYBYTES: Int = 2400
+    const val MLKEM768_CIPHERTEXTBYTES: Int = 1088
+    const val MLKEM768_SHAREDSECRETBYTES: Int = 32
+    const val MLKEM768_SEEDBYTES: Int = 64
+}
+
 /** crypto_kdf (Blake2b-based). */
 object KeyDerivation {
     const val MASTER_KEY_BYTES: Int = 32

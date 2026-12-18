@@ -9,6 +9,7 @@
 plugins {
     // Use the plugin versions from the version catalog
     alias(parasodiumlibs.plugins.android.library) apply false
+    alias(parasodiumlibs.plugins.kotlin.android) apply false
 }
 
 tasks.register<Delete>("clean") {

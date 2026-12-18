@@ -80,6 +80,22 @@ interface Parasodium {
         secretKey: ByteArray
     ): Boolean
 
+    fun cryptoKemMlKem768Keypair(): KeyPair
+
+    fun cryptoKemMlKem768SeedKeypair(seed: ByteArray): KeyPair
+
+    fun cryptoKemMlKem768Enc(
+        cipherText: ByteArray,
+        sharedSecret: ByteArray,
+        publicKey: ByteArray
+    ): Boolean
+
+    fun cryptoKemMlKem768Dec(
+        sharedSecret: ByteArray,
+        cipherText: ByteArray,
+        secretKey: ByteArray
+    ): Boolean
+
     fun cryptoSign(
         signedMessage: ByteArray,
         message: ByteArray,
